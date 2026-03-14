@@ -114,6 +114,9 @@ app.MapPost("/upload", async (HttpContext context) =>
     }
 });
 
+
+app.MapGet("/test/health", () => Results.Json(new { status = "ok", result = "Service up and running" }));
+
 string GetBlobName(string deviceId, string ext)
 {
     var now = DateTime.UtcNow;
