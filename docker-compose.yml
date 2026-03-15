@@ -2,12 +2,14 @@
 #
 # Architecture: NE301 (HTTP) → upload API → Azurite Blob → (trigger) → Azure Function
 #               + MQTT broker for device simulation (MQTTX, etc.)
+#               + Cosmos DB emulator for data storage and MCP tools
 #
 # Run:     docker compose up -d
 # Stop:    docker compose down
 #
 # NE301 setup: In web UI, set HTTP upload URL = http://<this-machine-IP>:3000/upload
 # MQTT:    Connect MQTTX to mqtt://localhost:1883 (no auth)
+# Cosmos:  Data Explorer http://localhost:11234  API https://localhost:18081
 
 services:
   azurite:
@@ -61,5 +63,20 @@ services:
       - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
     restart: unless-stopped
 
+  cosmosdb:
+    image: mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-preview
+    container_name: cosmosdb
+    ports:
+      - "18081:8081"
+      - "11234:1234"
+    volumes:
+      - cosmosdb-data:/data
+    environment:
+      PROTOCOL: https
+      DATA_PATH: /data
+      ENABLE_EXPLORER: "true"
+    restart: unless-stopped
+
 volumes:
   azurite-data:
+  cosmosdb-data:

@@ -35,6 +35,7 @@ Optionally set **X-Device-ID** (or **X-NeoEyes-ID**) header to identify the devi
 | Upload API | 3000 | HTTP endpoint for NE301 image uploads |
 | Functions | 7071 | Blob-triggered function (ProcessEventImage) |
 | Mosquitto | 1883, 9001 | MQTT broker (device simulation with MQTTX) |
+| Cosmos DB | 18081, 11234 | NoSQL emulator (data storage, future MCP tools) |
 
 ## MQTT (device simulation)
 
@@ -45,6 +46,55 @@ Use [MQTTX](https://mqttx.app/downloads) to publish and subscribe:
 3. **Subscribe:** In another tab/connection, subscribe to the same topic (e.g. `devices/sensor1/#`) to receive messages
 
 Port **9001** is for WebSocket; use `ws://localhost:9001` in MQTTX if needed for web clients.
+
+## Cosmos DB emulator
+
+Microsoft's official Linux-based emulator (NoSQL API, gateway mode). Use for local data storage and MCP tools to provide context to LLMs.
+
+### Data Explorer
+
+The Data Explorer is a web UI for managing databases, containers, and documents without writing code.
+
+| Item | Value |
+|------|-------|
+| **URL** | http://localhost:11234 |
+| **Availability** | May take a few seconds after `cosmosdb` container starts |
+
+**Features:**
+
+- **Create database** – New database button in the resource tree
+- **Create container** – Add containers with partition key (e.g. `/id`, `/deviceId`)
+- **Browse documents** – View, add, edit, delete JSON documents
+- **Query (SQL)** – Run SQL-like queries, e.g. `SELECT * FROM c`
+- **Import/Export** – Load or export JSON data
+- **Filter & search** – Filter the resource tree and search documents
+
+**Typical workflow:**
+
+1. Open http://localhost:11234 in a browser
+2. Create a database (e.g. `neoeyes`)
+3. Create a container with a partition key (e.g. `/id`)
+4. Add documents via the UI or via SDK
+5. Run queries in the Query editor
+
+**Query limits (emulator):** Up to 5 JOINs per query; Session and Strong consistency supported.
+
+**Container limits:** ~10 fixed containers (400 RU/s) or ~5 unlimited containers recommended.
+
+### API & connection
+
+| Item | Value |
+|------|-------|
+| **API endpoint** | https://localhost:18081 |
+| **Connection string (from host)** | See below |
+| **From other containers** | `https://cosmosdb:8081` (same key; may need TLS verification disabled) |
+
+**Connection string:**
+```
+AccountEndpoint=https://localhost:18081/;AccountKey=C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw==;
+```
+
+The emulator runs in HTTPS mode for .NET/Java SDK compatibility. Stored procedures, triggers, and UDFs are not supported in the vNext preview.
 
 ## Azure Function: ProcessEventImage
 
