@@ -14,7 +14,7 @@
     <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Storage.Blobs" Version="6.3.0" />
     <PackageReference Include="Microsoft.Azure.Functions.Worker.Sdk" Version="1.15.1" />
   </ItemGroup>
-  <ItemGroup>
+  <ItemGroup Condition="Exists('$(ProjectDir)local.settings.json')">
     <None Update="local.settings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>Never</CopyToPublishDirectory>
@@ -22,7 +22,7 @@
   </ItemGroup>
   <Target Name="CopyHostJson" AfterTargets="Build">
     <Copy SourceFiles="$(ProjectDir)host.json" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="$(ProjectDir)local.settings.json" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(ProjectDir)local.settings.json" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" Condition="Exists('$(ProjectDir)local.settings.json')" />
     <!-- func start uses bin/output; ensure host.json is there -->
     <Copy SourceFiles="$(ProjectDir)host.json" DestinationFolder="$(ProjectDir)bin\output" SkipUnchangedFiles="true" Condition="Exists('$(ProjectDir)bin\output')" />
   </Target>

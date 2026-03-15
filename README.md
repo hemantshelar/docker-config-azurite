@@ -34,6 +34,17 @@ Optionally set **X-Device-ID** (or **X-NeoEyes-ID**) header to identify the devi
 | Azurite   | 10000–10002 | Blob, Queue, Table storage emulator |
 | Upload API | 3000 | HTTP endpoint for NE301 image uploads |
 | Functions | 7071 | Blob-triggered function (ProcessEventImage) |
+| Mosquitto | 1883, 9001 | MQTT broker (device simulation with MQTTX) |
+
+## MQTT (device simulation)
+
+Use [MQTTX](https://mqttx.app/downloads) to publish and subscribe:
+
+1. **Connect:** `mqtt://localhost:1883` (no username/password)
+2. **Publish:** Create a connection, then publish to any topic (e.g. `devices/sensor1/data`)
+3. **Subscribe:** In another tab/connection, subscribe to the same topic (e.g. `devices/sensor1/#`) to receive messages
+
+Port **9001** is for WebSocket; use `ws://localhost:9001` in MQTTX if needed for web clients.
 
 ## Azure Function: ProcessEventImage
 

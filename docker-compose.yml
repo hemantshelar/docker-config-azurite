@@ -1,11 +1,13 @@
 # NeoEyes NE301 → Local Azurite pipeline (cost-efficient, no cloud)
 #
 # Architecture: NE301 (HTTP) → upload API → Azurite Blob → (trigger) → Azure Function
+#               + MQTT broker for device simulation (MQTTX, etc.)
 #
 # Run:     docker compose up -d
 # Stop:    docker compose down
 #
 # NE301 setup: In web UI, set HTTP upload URL = http://<this-machine-IP>:3000/upload
+# MQTT:    Connect MQTTX to mqtt://localhost:1883 (no auth)
 
 services:
   azurite:
@@ -47,6 +49,16 @@ services:
       FUNCTIONS_WORKER_RUNTIME: dotnet-isolated
     depends_on:
       - azurite
+    restart: unless-stopped
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mosquitto
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
     restart: unless-stopped
 
 volumes:
