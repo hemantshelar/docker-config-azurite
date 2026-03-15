@@ -29,23 +29,49 @@ Optionally set **X-Device-ID** (or **X-NeoEyes-ID**) header to identify the devi
 
 ## Services
 
-| Service   | Port | Description                        |
-|-----------|------|------------------------------------|
-| Azurite   | 10000–10002 | Blob, Queue, Table storage emulator |
-| Upload API | 3000 | HTTP endpoint for NE301 image uploads |
-| Functions | 7071 | Blob-triggered function (ProcessEventImage) |
-| Mosquitto | 1883, 9001 | MQTT broker (device simulation with MQTTX) |
-| Cosmos DB | 18081, 11234 | NoSQL emulator (data storage, future MCP tools) |
+| Service    | Port         | Description                                     |
+| ---------- | ------------ | ----------------------------------------------- |
+| Azurite    | 10000–10002  | Blob, Queue, Table storage emulator             |
+| Upload API | 3000         | HTTP endpoint for NE301 image uploads           |
+| Functions  | 7071         | Blob-triggered function (ProcessEventImage)     |
+| Mosquitto  | 1883, 9001   | MQTT broker (device simulation with MQTTX)      |
+| mqtt-subscriber | —         | .NET MQTT subscriber (MQTTnet), consumes messages directly |
+| Cosmos DB  | 18081, 11234 | NoSQL emulator (data storage, future MCP tools) |
 
-## MQTT (device simulation)
+## Mosquitto broker configuration
 
-Use [MQTTX](https://mqttx.app/downloads) to publish and subscribe:
+The broker is already configured in `mosquitto/mosquitto.conf`:
 
-1. **Connect:** `mqtt://localhost:1883` (no username/password)
-2. **Publish:** Create a connection, then publish to any topic (e.g. `devices/sensor1/data`)
-3. **Subscribe:** In another tab/connection, subscribe to the same topic (e.g. `devices/sensor1/#`) to receive messages
+| Setting | Value | Purpose |
+|---------|-------|---------|
+| Port 1883 | MQTT | MQTTX and mqtt-subscriber connect here |
+| Port 9001 | WebSocket | Browser/Web clients |
+| `allow_anonymous true` | No auth | Local dev – MQTTX and mqtt-subscriber connect without credentials |
 
-Port **9001** is for WebSocket; use `ws://localhost:9001` in MQTTX if needed for web clients.
+No extra broker setup needed for development.
+
+## MQTT pipeline
+
+Messages from MQTTX are consumed directly by a .NET subscriber (no Node.js bridge):
+
+```
+MQTTX  →  Mosquitto (broker)  →  NeoEyesMqttSubscriber (.NET, MQTTnet)
+```
+
+**MQTTX setup (development):**
+
+| Field | Value |
+|-------|-------|
+| Host | `localhost` |
+| Port | `1883` |
+| Topic | `devices/...` (e.g. `devices/sensor1/data`, `devices/telemetry`) |
+| Payload | Any JSON, e.g. `{"msg": "hello"}` |
+
+NeoEyesMqttSubscriber subscribes to `devices/#`. Publish to any topic under `devices/` and the message is processed in `MqttSubscriberService.OnMessageReceived`. Add your logic (persist to Cosmos, call APIs, etc.) there.
+
+**Change topic:** Set `MQTT_TOPIC` in docker-compose for mqtt-subscriber (default `devices/#`).
+
+Port **9001** is for WebSocket; use `ws://localhost:9001` in MQTTX if needed.
 
 ## Cosmos DB emulator
 
@@ -55,9 +81,9 @@ Microsoft's official Linux-based emulator (NoSQL API, gateway mode). Use for loc
 
 The Data Explorer is a web UI for managing databases, containers, and documents without writing code.
 
-| Item | Value |
-|------|-------|
-| **URL** | http://localhost:11234 |
+| Item             | Value                                                    |
+| ---------------- | -------------------------------------------------------- |
+| **URL**          | http://localhost:11234                                   |
 | **Availability** | May take a few seconds after `cosmosdb` container starts |
 
 **Features:**
@@ -83,13 +109,14 @@ The Data Explorer is a web UI for managing databases, containers, and documents 
 
 ### API & connection
 
-| Item | Value |
-|------|-------|
-| **API endpoint** | https://localhost:18081 |
-| **Connection string (from host)** | See below |
-| **From other containers** | `https://cosmosdb:8081` (same key; may need TLS verification disabled) |
+| Item                              | Value                                                                  |
+| --------------------------------- | ---------------------------------------------------------------------- |
+| **API endpoint**                  | https://localhost:18081                                                |
+| **Connection string (from host)** | See below                                                              |
+| **From other containers**         | `https://cosmosdb:8081` (same key; may need TLS verification disabled) |
 
 **Connection string:**
+
 ```
 AccountEndpoint=https://localhost:18081/;AccountKey=C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw==;
 ```

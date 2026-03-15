@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "NeoEyesMqttSubscriber": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "MQTT_BROKER": "localhost",
+        "MQTT_TOPIC": "devices/#"
+      }
+    }
+  }
+}

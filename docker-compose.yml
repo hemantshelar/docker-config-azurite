@@ -1,7 +1,7 @@
 # NeoEyes NE301 → Local Azurite pipeline (cost-efficient, no cloud)
 #
 # Architecture: NE301 (HTTP) → upload API → Azurite Blob → (trigger) → Azure Function
-#               + MQTT broker for device simulation (MQTTX, etc.)
+#               MQTTX → Mosquitto (broker) → NeoEyesMqttSubscriber (.NET, MQTTnet)
 #               + Cosmos DB emulator for data storage and MCP tools
 #
 # Run:     docker compose up -d
@@ -61,6 +61,19 @@ services:
       - "9001:9001"
     volumes:
       - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    restart: unless-stopped
+
+  mqtt-subscriber:
+    build:
+      context: ./NeoEyesMqttSubscriber
+      dockerfile: Dockerfile
+    container_name: mqtt-subscriber
+    environment:
+      MQTT_BROKER: mosquitto
+      MQTT_TOPIC: "devices/#"
+      MQTT_CLIENT_ID: neoeyes-mqtt-subscriber
+    depends_on:
+      - mosquitto
     restart: unless-stopped
 
   cosmosdb:
