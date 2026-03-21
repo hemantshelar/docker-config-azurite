@@ -1,6 +1,6 @@
 # SensorReader
 
-Read **Sense HAT** sensor values and display on console. Later: publish to MQTT broker.
+Read **Sense HAT** sensor values, display on console, and publish to MQTT broker.
 
 **Target:** Raspberry Pi 5 + Sense HAT | **Dev:** Windows 11
 
@@ -57,18 +57,18 @@ This folder contains the executable and .NET runtime (no need to install .NET on
 From Windows PowerShell:
 
 ```powershell
-scp -r bin\Release\net9.0\linux-arm64\publish\* pi@<PI_IP>:/home/pi/sensorreader/
+scp -r bin\Release\net9.0\linux-arm64\publish\* admin@raspberrypi.local:~/sensorreader/
 ```
 
-Replace `pi` and `<PI_IP>` with your Pi user and IP (e.g. `pi@192.168.1.50`).
+Use your Pi user and host (e.g. `admin@raspberrypi.local` or `admin@192.168.1.50`). The path `~/sensorreader/` resolves to `/home/admin/sensorreader/` when connected as `admin`. If your Pi uses the `pi` user, use `pi@<PI_IP>:/home/pi/sensorreader/` instead.
 
 ### B. Set executable permission
 
 SSH into the Pi:
 
 ```bash
-ssh pi@<PI_IP>
-chmod +x /home/pi/sensorreader/SensorReader
+ssh admin@raspberrypi.local
+chmod +x ~/sensorreader/SensorReader
 ```
 
 ### C. Enable I2C (required for Sense HAT)
@@ -82,7 +82,7 @@ sudo reboot
 ### D. Run on Pi
 
 ```bash
-cd /home/pi/sensorreader
+cd ~/sensorreader
 ./SensorReader
 ```
 
@@ -106,7 +106,38 @@ nohup ./SensorReader > sensorreader.log 2>&1 &
 | Angular rate | Gyroscope |
 | Magnetic induction | Magnetometer |
 
+## MQTT publish
+
+Publishes to `edge/sensehat/raspberrypi/telemetry` every 2 seconds.
+
+### Architecture
+
+- **Mosquitto**: Runs in Docker on your development machine (port 1883)
+- **SensorReader**: Runs on Raspberry Pi on the same LAN
+- **Pi must connect to the dev machine’s IP** to reach Mosquitto (not `localhost`)
+
+### On Raspberry Pi
+
+Set `MQTT_BROKER` to your **development machine’s LAN IP**:
+
+```bash
+# Replace with your dev machine's IP (e.g. from ipconfig on Windows)
+export MQTT_BROKER=192.168.1.100
+./SensorReader
+```
+
+### On Windows (local dev / mock)
+
+`localhost` works when Mosquitto runs on the same machine:
+
+```powershell
+dotnet run   # uses MQTT_BROKER=localhost by default
+```
+
+### JSON payload
+
+Includes `isMQTTX: false` plus sensor values (ts, temperature_hts221, temperature_lps25h, pressure, humidity, altitude, heat_index, dew_point, acceleration, angular_rate, magnetic).
+
 ## Next steps (planned)
 
-- Add MQTT publish to Mosquitto
 - Run as a service on boot (systemd)

@@ -23,7 +23,7 @@ public class MqttSubscriberService : BackgroundService
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var broker = _configuration["MQTT_BROKER"] ?? "localhost";
-        var topic = _configuration["MQTT_TOPIC"] ?? "devices/#";
+        var topic = _configuration["MQTT_TOPIC"] ?? "edge/#";
 
         var factory = new MqttFactory();
         _mqttClient = factory.CreateMqttClient();

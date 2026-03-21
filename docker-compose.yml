@@ -71,7 +71,7 @@ services:
     container_name: mqtt-subscriber
     environment:
       MQTT_BROKER: mosquitto
-      MQTT_TOPIC: "devices/#"
+      MQTT_TOPIC: "edge/#"
       MQTT_CLIENT_ID: neoeyes-mqtt-subscriber
     depends_on:
       - mosquitto
