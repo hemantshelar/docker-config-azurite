@@ -1,14 +1,15 @@
+using System.ComponentModel;
 using Azure.Storage.Blobs;
+using Microsoft.AspNetCore.Mvc;
+using Scalar.AspNetCore;
 using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddOpenApi();
 builder.Services.AddCors(options =>
 {
-    options.AddDefaultPolicy(policy =>
-    {
-        policy.AllowAnyOrigin();
-    });
+    options.AddDefaultPolicy(policy => policy.AllowAnyOrigin());
 });
 
 var app = builder.Build();
@@ -21,12 +22,16 @@ var containerName = Environment.GetEnvironmentVariable("BLOB_CONTAINER") ?? "neo
 
 BlobContainerClient? containerClient = null;
 
-app.MapGet("/", () => Results.Json(new { status = "ok", service = "neoeyes-upload" }));
-app.MapGet("/health", () => Results.Json(new { status = "ok", service = "neoeyes-upload" }));
+app.MapGet("/", () => Results.Json(new { status = "ok", service = "neoeyes-api" }));
+app.MapGet("/health", () => Results.Json(new { status = "ok", service = "neoeyes-api" }));
 
-app.MapPost("/upload", async (HttpContext context) =>
+app.MapPost("/upload", async (
+    HttpContext context,
+    [FromHeader(Name = "X-Device-ID")]
+    [Description("Device identifier for blob path (e.g. NE301 device ID). Optional; falls back to X-NeoEyes-ID or 'unknown'.")]
+    string? xDeviceId) =>
 {
-    var deviceId = context.Request.Headers["X-Device-ID"].FirstOrDefault()
+    var deviceId = xDeviceId
         ?? context.Request.Headers["X-NeoEyes-ID"].FirstOrDefault()
         ?? "unknown";
 
@@ -112,10 +117,14 @@ app.MapPost("/upload", async (HttpContext context) =>
         Console.Error.WriteLine($"[Upload error] {ex.Message}");
         return Results.Json(new { error = ex.Message }, statusCode: 500);
     }
-});
-
+})
+.WithSummary("Upload image")
+.WithDescription("Upload image from NE301 or other clients. Accepts JSON (base64 image), multipart/form-data, or raw image. Use X-Device-ID header to identify the device in blob paths.");
 
 app.MapGet("/test/health", () => Results.Json(new { status = "ok", result = "Service up and running" }));
+
+app.MapOpenApi();
+app.MapScalarApiReference(options => options.WithTitle("NeoEyes API"));
 
 string GetBlobName(string deviceId, string ext)
 {

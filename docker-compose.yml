@@ -7,7 +7,8 @@
 # Run:     docker compose up -d
 # Stop:    docker compose down
 #
-# NE301 setup: In web UI, set HTTP upload URL = http://<this-machine-IP>:3000/upload
+# NE301 setup: In web UI, set HTTP upload URL = http://<this-machine-IP>:3100/upload
+# API docs: http://localhost:3100/scalar
 # MQTT:    Connect MQTTX to mqtt://localhost:1883 (no auth)
 # Cosmos:  Data Explorer http://localhost:11234  API https://localhost:18081
 
@@ -24,13 +25,13 @@ services:
     command: azurite --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0 --location /data
     restart: unless-stopped
 
-  upload:
+  api:
     build:
-      context: ./NeoEyesUpload
+      context: ./NeoEyesAPI
       dockerfile: Dockerfile
-    container_name: neoeyes-upload
+    container_name: neoeyes-api
     ports:
-      - "3000:3000"
+      - "3100:3000"
     environment:
       ASPNETCORE_URLS: http://0.0.0.0:3000
       AZURITE_CONNECTION: DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;

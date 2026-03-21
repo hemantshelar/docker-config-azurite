@@ -5,8 +5,8 @@ Cost-efficient local storage for NeoEyes NE301 edge AI camera. Uses Azurite inst
 ## Architecture
 
 ```
-NeoEyes NE301  --[HTTP POST]-->  Upload API  -->  Azurite Blob  --[trigger]-->  Azure Function
-                    :3000/upload                   (neoeyes)          (ProcessEventImage)
+NeoEyes NE301  --[HTTP POST]-->  NeoEyes API  -->  Azurite Blob  --[trigger]-->  Azure Function
+                    :3100/upload                   (neoeyes)          (ProcessEventImage)
 ```
 
 ## Quick start
@@ -20,10 +20,12 @@ docker compose up -d
 In the NE301 web UI, set the **HTTP upload URL** to:
 
 ```
-http://<your-PC-IP>:3000/upload
+http://<your-PC-IP>:3100/upload
 ```
 
-Example: `http://192.168.1.100:3000/upload`
+Example: `http://192.168.1.100:3100/upload`
+
+**API documentation:** After starting the stack, open http://localhost:3100/scalar for interactive Scalar API docs.
 
 Optionally set **X-Device-ID** (or **X-NeoEyes-ID**) header to identify the device in blob paths.
 
@@ -32,7 +34,7 @@ Optionally set **X-Device-ID** (or **X-NeoEyes-ID**) header to identify the devi
 | Service    | Port         | Description                                     |
 | ---------- | ------------ | ----------------------------------------------- |
 | Azurite    | 10000–10002  | Blob, Queue, Table storage emulator             |
-| Upload API | 3000         | HTTP endpoint for NE301 image uploads           |
+| NeoEyes API | 3100         | HTTP endpoint for NE301 uploads + Scalar docs at /scalar |
 | Functions  | 7071         | Blob-triggered function (ProcessEventImage)     |
 | Mosquitto  | 1883, 9001   | MQTT broker (device simulation with MQTTX)      |
 | mqtt-subscriber | —         | .NET MQTT subscriber (MQTTnet), consumes messages directly |
@@ -133,7 +135,7 @@ Triggered when an image is uploaded to the `neoeyes` blob container. Add your pr
 2. Start Azurite (blob + queue + table): `docker compose up azurite -d`
 3. Create the `neoeyes` container (blob triggers require it to exist). Either:
    - **Azure CLI:** `az storage container create -n neoeyes --connection-string "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1;QueueEndpoint=http://127.0.0.1:10001/devstoreaccount1;TableEndpoint=http://127.0.0.1:10002/devstoreaccount1;"`
-   - **Or** run `docker compose up -d` (start upload API) and do one test upload to `http://localhost:3000/upload`; the upload API creates the container.
+   - **Or** run `docker compose up -d` (start NeoEyes API) and do one test upload to `http://localhost:3100/upload`; the API creates the container.
 4. Run the function: `cd NeoEyesFunctions && func start`
 5. Or debug from Visual Studio / VS Code with the Azure Functions extension
 
